@@ -5,8 +5,11 @@
 [![Pandas](https://img.shields.io/badge/Pandas-Data%20Analysis-150458.svg?logo=pandas&logoColor=white)](https://pandas.pydata.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-Interactive%20UI-FF4B4B.svg?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![Plotly](https://img.shields.io/badge/Plotly-Interactive%20Charts-3F4F75.svg?logo=plotly&logoColor=white)](https://plotly.com/)
-[![Tests](https://img.shields.io/badge/pytest-Passing%20(6%2F6)-brightgreen.svg?logo=pytest&logoColor=white)](https://docs.pytest.org/)
+[![Tests](https://img.shields.io/badge/pytest-Passing%20(9%2F9)-brightgreen.svg?logo=pytest&logoColor=white)](https://docs.pytest.org/)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-4F46E5.svg?logo=github&logoColor=white)](https://Affan676767.github.io/student-marks-analyzer/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+> 🌐 **Live Interactive Web Demo:** [https://Affan676767.github.io/student-marks-analyzer/](https://Affan676767.github.io/student-marks-analyzer/) — Run and explore all analytics, charts, 360° student profiles, and CSV/Excel exports directly in your browser!
 
 An end-to-end, production-grade **Academic Intelligence & Performance Analytics Engine** developed using **Python, NumPy, Pandas, Plotly, and Streamlit**. 
 
@@ -36,6 +39,12 @@ student-marks-analyzer/
 ├── data/
 │   └── sample_students.csv     # 120-student realistic benchmark dataset
 │
+├── docs/                       # Live interactive GitHub Pages web app
+│   ├── index.html
+│   ├── styles.css
+│   ├── app.js
+│   └── sample_students.csv
+│
 ├── src/
 │   ├── __init__.py             # Package init
 │   ├── analyzer.py             # Pure NumPy & Pandas calculation engine
@@ -50,6 +59,7 @@ student-marks-analyzer/
 ├── requirements.txt            # Project dependencies
 ├── .gitignore                  # Git exclusions
 ├── run_app.bat                 # 1-Click Windows launcher
+├── run_tests.bat               # 1-Click Windows test runner
 └── README.md                   # Project documentation
 ```
 
@@ -78,7 +88,7 @@ $$SDI = 0.6 \times (100 - \bar{X}_{\text{subject}}) + 0.4 \times (100 - \text{Pa
 
 ### 1. Clone the Repository
 ```bash
-git clone https://github.com/your-username/student-marks-analyzer.git
+git clone https://github.com/Affan676767/student-marks-analyzer.git
 cd student-marks-analyzer
 ```
 

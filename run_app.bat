@@ -4,6 +4,8 @@ echo  Launching Student Marks Analysing System...
 echo ========================================================
 echo.
 
+set PYTHONPATH=
+
 IF EXIST ".venv\Scripts\activate.bat" (
     call .venv\Scripts\activate.bat
 ) ELSE (

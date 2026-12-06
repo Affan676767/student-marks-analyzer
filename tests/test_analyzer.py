@@ -106,3 +106,58 @@ def test_student_report_card(sample_test_df):
     assert report["percentage"] == 90.0
     assert "Math" in report["student_scores"]
     assert report["best_subject"] is not None
+
+
+def test_section_analysis_custom_id():
+    """Verify get_section_analysis works with custom ID column name."""
+    df = pd.DataFrame({
+        "Roll_Number": ["101", "102", "103"],
+        "Student_Name": ["John", "Jane", "Jill"],
+        "Section": ["A", "A", "B"],
+        "Math": [85.0, 90.0, 75.0]
+    })
+    analyzer = MarksAnalyzer(df, subject_cols=["Math"], id_col="Roll_Number", name_col="Student_Name")
+    section_df = analyzer.get_section_analysis()
+
+    assert section_df is not None
+    assert len(section_df) == 2
+    assert "Student_Count" in section_df.columns
+    sec_a = section_df[section_df["Section"] == "A"].iloc[0]
+    assert sec_a["Student_Count"] == 2
+
+
+def test_case_insensitive_student_lookup(sample_test_df):
+    """Verify student lookup works with lower/upper cases and extra whitespace."""
+    subjects = ["Math", "Physics", "Chemistry"]
+    analyzer = MarksAnalyzer(sample_test_df, subject_cols=subjects)
+
+    # Lowercase ID lookup with whitespace
+    report_id = analyzer.get_student_report_card("  stu101  ")
+    assert report_id is not None
+    assert report_id["name"] == "Alice"
+
+    # Lowercase Name lookup with whitespace
+    report_name = analyzer.get_student_report_card("  alice ")
+    assert report_name is not None
+    assert report_name["id"] == "STU101"
+
+
+def test_empty_dataframe_handling():
+    """Verify analyzer gracefully handles empty DataFrames without exceptions."""
+    empty_df = pd.DataFrame(columns=["Student_ID", "Name", "Math"])
+    analyzer = MarksAnalyzer(empty_df, subject_cols=["Math"])
+
+    kpis = analyzer.get_class_kpis()
+    assert kpis["total_students"] == 0
+    assert kpis["class_average"] == 0.0
+
+    stats = analyzer.get_subject_statistics()
+    assert len(stats) == 1
+    assert stats.iloc[0]["Mean"] == 0.0
+
+    outliers = analyzer.detect_outliers_zscore()
+    assert outliers.empty
+
+    report = analyzer.get_student_report_card("STU101")
+    assert report is None
+

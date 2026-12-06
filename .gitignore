@@ -40,6 +40,9 @@ htmlcov/
 # IDE & OS files
 .vscode/
 .idea/
+pyrefly.toml
+pyrightconfig.json
+pyproject.toml
 *.swp
 *.swo
 .DS_Store

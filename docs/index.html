@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Marks Analyser | Academic Intelligence System</title>
+  <meta name="description" content="Interactive Academic Intelligence & Performance Analytics System powered by vectorized statistical modeling, Z-score anomaly detection, risk radar, and 360° student competency reports." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile Top Bar -->
+    <header class="mobile-topbar">
+      <button id="sidebarToggle" class="icon-btn" aria-label="Toggle controls sidebar">
+        ☰ Controls
+      </button>
+      <span class="mobile-brand">🎓 Marks Analyser</span>
+      <a href="https://github.com/Affan676767/student-marks-analyzer" target="_blank" rel="noopener" class="gh-pill">
+        GitHub ↗
+      </a>
+    </header>
+
+    <!-- Sidebar Controls -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-banner">
+          <div class="banner-overlay">
+            <span class="banner-kicker">Academic Intelligence</span>
+            <strong>System Controls</strong>
+          </div>
+        </div>
+        <button id="sidebarClose" class="icon-btn mobile-only" aria-label="Close sidebar">✕</button>
+      </div>
+
+      <div class="sidebar-section">
+        <label class="section-title">⚙️ Data Ingestion Mode</label>
+        <div class="radio-group" id="dataSourceGroup">
+          <label class="radio-option">
+            <input type="radio" name="dataSource" value="demo" checked />
+            <span>Demo Dataset (120 Students)</span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="dataSource" value="upload" />
+            <span>Upload CSV / Excel</span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="dataSource" value="generate" />
+            <span>Generate Benchmark Data</span>
+          </label>
+        </div>
+
+        <!-- Upload panel -->
+        <div id="uploadPanel" class="sub-panel hidden">
+          <label class="file-drop" for="fileInput">
+            <span class="file-drop-icon">📤</span>
+            <span id="fileNameLabel">Choose .csv or .xlsx marks sheet</span>
+            <input type="file" id="fileInput" accept=".csv,.xlsx,.xls" />
+          </label>
+          <p class="helper-text">Auto-detects Student ID, Name, Section, Attendance & numeric subject columns.</p>
+        </div>
+
+        <!-- Benchmark generator panel -->
+        <div id="generatePanel" class="sub-panel hidden">
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="genStudents">Number of Students</label>
+              <span id="genStudentsVal" class="val-chip">150</span>
+            </div>
+            <input type="range" id="genStudents" min="20" max="500" step="10" value="150" />
+          </div>
+          <div class="control-group">
+            <label for="genSeed">Random Seed</label>
+            <input type="number" id="genSeed" value="42" step="1" class="text-input" />
+          </div>
+          <button id="regenBtn" class="btn-secondary" type="button">🎲 Regenerate Cohort</button>
+        </div>
+      </div>
+
+      <hr class="divider" />
+
+      <div class="sidebar-section">
+        <label class="section-title">📊 Analytics Parameters</label>
+
+        <div class="control-group">
+          <div class="control-label-row">
+            <label for="passMark">Passing Cutoff Mark</label>
+            <span id="passMarkVal" class="val-chip">40</span>
+          </div>
+          <input type="range" id="passMark" min="30" max="60" step="1" value="40" />
+        </div>
+
+        <div class="control-group">
+          <label for="imputeStrategy">Missing Marks Imputation</label>
+          <select id="imputeStrategy" class="select-input">
+            <option value="mean" selected>Mean</option>
+            <option value="median">Median</option>
+            <option value="zero">Zero (0.0)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label-row">
+            <label for="zThreshold">Outlier Z-Score Threshold</label>
+            <span id="zThresholdVal" class="val-chip">2.0</span>
+          </div>
+          <input type="range" id="zThreshold" min="1.5" max="3.0" step="0.1" value="2.0" />
+        </div>
+      </div>
+
+      <hr class="divider" />
+
+      <div class="sidebar-section">
+        <label class="section-title">🔍 Filters</label>
+
+        <div class="control-group">
+          <label for="filterSection">Filter by Section</label>
+          <select id="filterSection" class="select-input"></select>
+        </div>
+
+        <div class="control-group">
+          <label for="filterGender">Filter by Gender</label>
+          <select id="filterGender" class="select-input"></select>
+        </div>
+
+        <div class="control-group">
+          <label for="filterRisk">Filter by Academic Risk</label>
+          <select id="filterRisk" class="select-input"></select>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div id="imputationStatus" class="status-pill">Ready • 0 imputed</div>
+        <a href="https://github.com/Affan676767/student-marks-analyzer" target="_blank" rel="noopener" class="repo-link-card">
+          <span>View Source on GitHub</span>
+          <span>Affan676767 ↗</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Dashboard -->
+    <main class="main-content">
+      <!-- Hero Banner -->
+      <section class="hero-header">
+        <div class="hero-top">
+          <div>
+            <h1 class="hero-title">🎓 Student Marks Analysing System</h1>
+            <p class="hero-subtitle">
+              Production-grade academic intelligence, statistical modelling, and early intervention engine — interactive live web edition.
+            </p>
+          </div>
+          <div class="hero-actions">
+            <a href="https://github.com/Affan676767/student-marks-analyzer" target="_blank" rel="noopener" class="hero-btn">
+              <svg height="16" width="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
+              </svg>
+              GitHub Repo
+            </a>
+          </div>
+        </div>
+        <div class="tech-pills">
+          <span class="tech-pill">Python / NumPy / Pandas Backend</span>
+          <span class="tech-pill">Plotly Interactive Visuals</span>
+          <span class="tech-pill">Z-Score Anomaly Detection</span>
+          <span class="tech-pill">360° Student Radar</span>
+        </div>
+      </section>
+
+      <!-- Alert Banner (for upload errors or notices) -->
+      <div id="alertBox" class="alert-box hidden"></div>
+
+      <!-- KPI Cards -->
+      <section class="kpi-grid" id="kpiGrid">
+        <div class="metric-card">
+          <div class="metric-label">Enrolled Students</div>
+          <div class="metric-value" id="kpiTotal">--</div>
+          <span class="metric-badge badge-info" id="kpiSubjects">-- Subjects</span>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Class Average</div>
+          <div class="metric-value" id="kpiAverage">--%</div>
+          <span class="metric-badge badge-info" id="kpiMedian">Median: --%</span>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Pass Percentage</div>
+          <div class="metric-value" id="kpiPassPct">--%</div>
+          <span class="metric-badge badge-success" id="kpiPassSplit">-- Passed / -- Failed</span>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Top Performer</div>
+          <div class="metric-value" id="kpiTopScore">--%</div>
+          <span class="metric-badge badge-success" id="kpiTopName">--</span>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">High-Risk Alerts</div>
+          <div class="metric-value" id="kpiHighRisk">--</div>
+          <span class="metric-badge badge-danger" id="kpiRiskLabel">Requires Support</span>
+        </div>
+      </section>
+
+      <!-- Tabs Navigation -->
+      <nav class="tabs-nav" role="tablist" aria-label="Analytics Views">
+        <button class="tab-btn active" data-tab="overview" role="tab" aria-selected="true">📊 Class Overview</button>
+        <button class="tab-btn" data-tab="subjects" role="tab" aria-selected="false">📚 Subject Analytics</button>
+        <button class="tab-btn" data-tab="correlations" role="tab" aria-selected="false">🔗 Correlations & Trends</button>
+        <button class="tab-btn" data-tab="student" role="tab" aria-selected="false">🎓 Student 360° Profile</button>
+        <button class="tab-btn" data-tab="risk" role="tab" aria-selected="false">⚠️ Academic Risk Radar</button>
+        <button class="tab-btn" data-tab="outliers" role="tab" aria-selected="false">🔍 Outlier Inspector</button>
+        <button class="tab-btn" data-tab="data" role="tab" aria-selected="false">📁 Data Studio & Export</button>
+      </nav>
+
+      <!-- Tab Panels -->
+      <section id="tab-overview" class="tab-panel active">
+        <div class="grid-2">
+          <div class="card chart-card">
+            <div id="chartGradeDist" class="plotly-box"></div>
+          </div>
+          <div class="card chart-card">
+            <div id="chartRiskDist" class="plotly-box"></div>
+          </div>
+        </div>
+        <div id="sectionSummaryWrap" class="card mt-16">
+          <h3 class="card-title">🏫 Section-Wise Performance Benchmarks</h3>
+          <div class="table-wrap">
+            <table id="sectionTable" class="data-table"></table>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-subjects" class="tab-panel">
+        <h2 class="panel-heading">📚 Subject Performance & Difficulty Breakdown</h2>
+        <div class="grid-2-wide">
+          <div class="card chart-card">
+            <div id="chartSubjectBox" class="plotly-box"></div>
+          </div>
+          <div class="card chart-card">
+            <div id="chartDifficulty" class="plotly-box"></div>
+          </div>
+        </div>
+        <div class="card mt-16">
+          <h3 class="card-title">🔬 Detailed Statistical Metrics Table</h3>
+          <div class="table-wrap">
+            <table id="subjectStatsTable" class="data-table"></table>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-correlations" class="tab-panel">
+        <h2 class="panel-heading">🔗 Pearson Correlation Matrix & Performance Influences</h2>
+        <div class="grid-2">
+          <div class="card chart-card">
+            <div id="chartCorrHeatmap" class="plotly-box"></div>
+          </div>
+          <div class="card chart-card">
+            <div id="chartAttendanceScatter" class="plotly-box"></div>
+          </div>
+        </div>
+        <div id="corrInsight" class="info-callout mt-16">
+          💡 <strong>Statistical Insight:</strong> An attendance correlation coefficient <em>r &gt; 0.5</em> highlights a statistically significant relationship between lecture attendance and overall marks attainment.
+        </div>
+      </section>
+
+      <section id="tab-student" class="tab-panel">
+        <div class="panel-header-row">
+          <h2 class="panel-heading">🎓 Student 360° Diagnostic Report Card</h2>
+          <div class="student-picker-wrap">
+            <label for="studentSelect">Select Student:</label>
+            <select id="studentSelect" class="select-input"></select>
+          </div>
+        </div>
+
+        <div id="studentEmptyNotice" class="warning-callout hidden">
+          No students match the selected filter criteria.
+        </div>
+
+        <div id="studentProfileBody">
+          <div class="mini-kpi-grid">
+            <div class="mini-stat-card">
+              <span class="mini-label">Overall Percentage</span>
+              <strong class="mini-val" id="stuPct">--%</strong>
+              <span class="mini-sub" id="stuGrade">Grade: --</span>
+            </div>
+            <div class="mini-stat-card">
+              <span class="mini-label">Class Standing</span>
+              <strong class="mini-val" id="stuRank">Rank #--</strong>
+              <span class="mini-sub" id="stuPercentile">--th Percentile</span>
+            </div>
+            <div class="mini-stat-card">
+              <span class="mini-label">Cumulative GPA</span>
+              <strong class="mini-val" id="stuGpa">-- / 10.0</strong>
+              <span class="mini-sub" id="stuStatus">--</span>
+            </div>
+            <div class="mini-stat-card">
+              <span class="mini-label">Academic Standing</span>
+              <strong class="mini-val" id="stuRisk">--</strong>
+              <span class="mini-sub" id="stuRiskScore">Risk Score: --</span>
+            </div>
+          </div>
+
+          <div class="grid-2-wide mt-16">
+            <div class="card chart-card">
+              <div id="chartStudentRadar" class="plotly-box"></div>
+            </div>
+            <div class="card">
+              <h3 class="card-title">📋 Subject Score Diagnostics</h3>
+              <div class="table-wrap">
+                <table id="studentDiagTable" class="data-table"></table>
+              </div>
+              <div id="stuStrengthBox" class="success-callout mt-12"></div>
+              <div id="stuWeaknessBox" class="warning-callout mt-8 hidden"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-risk" class="tab-panel">
+        <h2 class="panel-heading">⚠️ Academic Intervention & Early Warning Radar</h2>
+        <p class="panel-desc">Identifies students at risk based on multi-factor analysis: failing grades, attendance below 75%, and bottom percentile thresholds.</p>
+
+        <div class="mini-kpi-grid-3">
+          <div class="mini-stat-card">
+            <span class="mini-label">High Risk (Urgent Action)</span>
+            <strong class="mini-val text-danger" id="riskHighCount">0</strong>
+          </div>
+          <div class="mini-stat-card">
+            <span class="mini-label">Moderate Risk (Monitor)</span>
+            <strong class="mini-val text-warning" id="riskModCount">0</strong>
+          </div>
+          <div class="mini-stat-card">
+            <span class="mini-label">Low Attendance (&lt;75%)</span>
+            <strong class="mini-val" id="riskLowAttCount">0</strong>
+          </div>
+        </div>
+
+        <div class="card mt-16">
+          <div id="riskSafeMsg" class="success-callout hidden">
+            🎉 All students in the current view are performing within safe academic benchmarks!
+          </div>
+          <div class="table-wrap">
+            <table id="riskTable" class="data-table"></table>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-outliers" class="tab-panel">
+        <h2 class="panel-heading" id="outlierHeading">🔍 Statistical Anomaly Detection (Z-Score &ge; 2.0)</h2>
+        <p class="panel-desc">Highlights statistically exceptional positive scores or severe drops that deviate significantly from class normal distribution.</p>
+
+        <div class="card mt-16">
+          <div id="outlierEmptyMsg" class="info-callout hidden"></div>
+          <div class="table-wrap">
+            <table id="outlierTable" class="data-table"></table>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-data" class="tab-panel">
+        <div class="panel-header-row">
+          <div>
+            <h2 class="panel-heading">📁 Processed Dataset & Export Hub</h2>
+            <p class="panel-desc">Review computed analytics, search records, and export reports directly for institutional use.</p>
+          </div>
+          <div class="search-wrap">
+            <input type="search" id="dataSearchInput" class="text-input" placeholder="Search by ID, Name, Grade..." />
+          </div>
+        </div>
+
+        <div class="export-bar">
+          <button id="exportCsvBtn" class="btn-primary" type="button">📥 Download Processed Data (CSV)</button>
+          <button id="exportExcelBtn" class="btn-secondary" type="button">📥 Download Full Institutional Report (Excel)</button>
+        </div>
+
+        <div class="card mt-16">
+          <div class="table-wrap table-tall">
+            <table id="dataStudioTable" class="data-table"></table>
+          </div>
+        </div>
+      </section>
+
+      <footer class="app-footer">
+        <strong>Student Marks Analysing System</strong> • Engineered by <a href="https://github.com/Affan676767" target="_blank" rel="noopener">Affan676767</a> • Python, NumPy, Pandas, Plotly &amp; Streamlit
+      </footer>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
